@@ -1,7 +1,7 @@
 {
   "name": "play-store-publisher-by-mrtalhamts",
   "displayName": "Play Store Publisher by MrTalhaMTS (Unofficial)",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Unofficial plugin by MrTalhaMTS, not affiliated with Google. Publish Android apps to Google Play: signed .aab, store listing in many languages, screenshots and feature graphic, then upload the listing, images and a draft release through Google's official Play Developer API with your own service account. You enter the legal declarations and press Send for review yourself.",
   "author": {
     "name": "MrTalhaMTS",

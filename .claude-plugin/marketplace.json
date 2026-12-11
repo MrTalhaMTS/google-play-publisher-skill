@@ -10,7 +10,7 @@
       "name": "play-store-publisher-by-mrtalhamts",
       "source": "./",
       "description": "Unofficial. Publish Android apps to Google Play with Claude: build, listing, screenshots, and upload through Google's official Play Developer API.",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "category": "development"
     }
   ]

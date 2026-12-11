@@ -262,7 +262,7 @@ if __name__ == '__main__':
 """
 Make a 1024x500 Play Store feature graphic: title on the left, the app icon on the right.
   python feature_graphic.py --title "Jumma Mubarak" --tagline "Friday blessings, duas & cards" \
-      --subline "In 7 languages · Works offline" --icon icon.png --out feature-graphic.png \
+      --subline "In 7 languages · Works offline" --icon app-icon.png --out feature-graphic.png \
       [--top 0E5A45 --bottom 041E16 --text FBF6E8 --accent E3C373]
 Use a transparent-background icon or emblem for the best result.
 """
@@ -342,7 +342,7 @@ Add --dry-run before the subcommand to validate without saving.
 The only network destination is Google's API. The key file is read by the Google auth
 library and is never printed, copied or sent anywhere else.
 
-images folder layout:  icon.png  featureGraphic.png  phoneScreenshots/*.png
+images folder layout:  app-icon.png  featureGraphic.png  phoneScreenshots/*.png
                        sevenInchScreenshots/*.png  tenInchScreenshots/*.png
 notes.json:            {"en-US": "What is new ...", "ur": "..."}   (500 characters per language)
 """
@@ -356,7 +356,7 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
 SCOPE = ['https://www.googleapis.com/auth/androidpublisher']
-SINGLE = ['icon', 'featureGraphic']
+SINGLE = {'icon': 'app-icon', 'featureGraphic': 'featureGraphic'}  # image type: file name
 MULTI = ['phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots']
 MIME = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
 
@@ -393,9 +393,9 @@ def do_listings(edits, pkg, edit_id, a):
 
 def do_images(edits, pkg, edit_id, a):
     print('Images for', a.language)
-    for kind in SINGLE:
+    for kind, stem in SINGLE.items():
         for ext in MIME:
-            path = os.path.join(a.folder, kind + ext)
+            path = os.path.join(a.folder, stem + ext)
             if os.path.exists(path):
                 edits.images().deleteall(packageName=pkg, editId=edit_id,
                                          language=a.language, imageType=kind).execute()

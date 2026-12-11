@@ -56,7 +56,7 @@ Read `references/store-assets.md` for the exact limits. Short version:
 
 1. **Listing text**: write `listings.json` keyed by Play locale (`en-US`, `ar`, `hi-IN`, `bn-BD`, `id`, `tr-TR`, `ur`, ...), each with `title`, `short`, `full`. Run `check_listing.py listings.json` (from `references/scripts.md`) to verify limits. Describe only what the app does today. Avoid "no ads" if ads are planned, and say when parts of the app are English-only.
 2. **Screenshots**: capture real screens from an emulator running the release build (`references/store-assets.md` has the adb recipe: set `wm size 1080x1920`, install, tap through, `screencap`). Then `compose_screenshots.py` (from `references/scripts.md`) adds a caption band on a gradient. Keep the raw set too.
-3. **Feature graphic**: `feature_graphic.py --title ... --tagline ... --icon icon.png --out feature.png` (from `references/scripts.md`). Look at the result before uploading. Name the output `featureGraphic.png` in the locale's image folder.
+3. **Feature graphic**: `feature_graphic.py --title ... --tagline ... --icon app-icon.png --out feature.png` (from `references/scripts.md`). Look at the result before uploading. Name the output `featureGraphic.png` in the locale's image folder.
 
 ## Phase 3: Upload through the Play Developer API
 
@@ -66,7 +66,7 @@ Read `references/play-developer-api.md` first. It has the one-time setup, what t
 2. **Write out `play_publish.py`** from `references/scripts.md` and install its two libraries (`pip install google-api-python-client google-auth`).
 3. **Contact details**: `play_publish.py --key KEY --package PKG --dry-run details --email ... --website ...`, then without `--dry-run` after the user agrees.
 4. **Listings**: `... listings listings.json` uploads every locale in the file.
-5. **Images**: arrange one folder per locale as `icon.png`, `featureGraphic.png`, `phoneScreenshots/`, `sevenInchScreenshots/`, `tenInchScreenshots/`, then `... images en-US ./store/en-US`. It replaces the images of each type it finds and leaves the other types alone.
+5. **Images**: arrange one folder per locale as `app-icon.png`, `featureGraphic.png`, `phoneScreenshots/`, `sevenInchScreenshots/`, `tenInchScreenshots/`, then `... images en-US ./store/en-US`. It replaces the images of each type it finds and leaves the other types alone.
 6. **App content (the user's)**: give the user the prepared answers from `references/declarations.md`, form by form, to enter in Play Console: privacy policy, ads, app access, advertising ID, government, financial, health, target audience, content rating, data safety.
 7. **Release**: `... release path/to/app.aab --notes notes.json` uploads the bundle and creates a **draft** release on the production track (release notes: 500 characters per language). If Google refuses the first bundle of a brand-new app, the user uploads that one in Play Console.
 8. **The user finishes in Play Console**: choose countries and regions, read the warnings on the release, and press Send for review.
