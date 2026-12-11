@@ -1,6 +1,6 @@
 # Helper scripts
 
-The directory only accepts text files, so the helper scripts live here as code blocks. When you need one, write it to a scratch folder (for example `$TMPDIR/gpp/`) with the exact file name shown, then run it with `python3`. `compose_screenshots.py` and `feature_graphic.py` import `_fonts.py` (and `feature_graphic.py` imports `compose_screenshots.py`), so write those files into the same folder first. They need Python 3 and Pillow (`pip install pillow`). None of them make network requests.
+The directory only accepts text files, so the helper scripts live here as code blocks. When you need one, write it to a scratch folder (for example `$TMPDIR/psp/`) with the exact file name shown, then run it with `python3`. `compose_screenshots.py` and `feature_graphic.py` import `_fonts.py` (and `feature_graphic.py` imports `compose_screenshots.py`), so write those files into the same folder first. They need Python 3 and Pillow (`pip install pillow`). Only `play_publish.py` makes network requests, and only to Google's Play Developer API; the others make none. `play_publish.py` also needs `pip install google-api-python-client google-auth`.
 
 Quick way to extract all of them at once: read this file and, for each `### <name>` heading, save the following ```python block as `<name>`.
 
@@ -317,6 +317,150 @@ def main():
         d.text((x, y + 74 * S), a.subline, font=font('serif', 26 * S), fill=text)
     img.convert('RGB').resize((W, H), Image.LANCZOS).save(a.out, optimize=True)
     print('wrote', a.out)
+
+
+if __name__ == '__main__':
+    main()
+```
+
+### play_publish.py
+
+Upload listing text, images, contact details and a release bundle through the Google Play
+Developer API. Needs a service account key file (see `play-developer-api.md`). It only ever
+creates a **draft** release; the user sends it for review in Play Console.
+
+```python
+"""
+Publish store data to Google Play through the official Play Developer API (androidpublisher v3).
+
+  python play_publish.py --key KEY.json --package com.example.app details --email a@b.com --website https://example.com
+  python play_publish.py --key KEY.json --package com.example.app listings listings.json
+  python play_publish.py --key KEY.json --package com.example.app images en-US ./store/en-US
+  python play_publish.py --key KEY.json --package com.example.app release app.aab --notes notes.json
+
+Add --dry-run before the subcommand to validate without saving.
+The only network destination is Google's API. The key file is read by the Google auth
+library and is never printed, copied or sent anywhere else.
+
+images folder layout:  icon.png  featureGraphic.png  phoneScreenshots/*.png
+                       sevenInchScreenshots/*.png  tenInchScreenshots/*.png
+notes.json:            {"en-US": "What is new ...", "ur": "..."}   (500 characters per language)
+"""
+import argparse
+import json
+import os
+import sys
+
+from google.oauth2 import service_account
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaFileUpload
+
+SCOPE = ['https://www.googleapis.com/auth/androidpublisher']
+SINGLE = ['icon', 'featureGraphic']
+MULTI = ['phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots']
+MIME = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
+
+
+def images_in(folder):
+    return sorted(os.path.join(folder, f) for f in os.listdir(folder)
+                  if os.path.splitext(f)[1].lower() in MIME)
+
+
+def upload_image(edits, pkg, edit_id, lang, kind, path):
+    media = MediaFileUpload(path, mimetype=MIME[os.path.splitext(path)[1].lower()])
+    edits.images().upload(packageName=pkg, editId=edit_id, language=lang,
+                          imageType=kind, media_body=media).execute()
+    print(f'  {kind}: {os.path.basename(path)}')
+
+
+def do_details(edits, pkg, edit_id, a):
+    body = {k: v for k, v in (('contactEmail', a.email), ('contactWebsite', a.website)) if v}
+    if not body:
+        sys.exit('Give --email and/or --website.')
+    edits.details().patch(packageName=pkg, editId=edit_id, body=body).execute()
+    print('Contact details set:', ', '.join(body))
+
+
+def do_listings(edits, pkg, edit_id, a):
+    with open(a.file, encoding='utf-8') as fh:
+        listings = json.load(fh)
+    for lang, item in listings.items():
+        edits.listings().update(packageName=pkg, editId=edit_id, language=lang, body={
+            'language': lang, 'title': item['title'],
+            'shortDescription': item['short'], 'fullDescription': item['full']}).execute()
+        print('Listing set:', lang)
+
+
+def do_images(edits, pkg, edit_id, a):
+    print('Images for', a.language)
+    for kind in SINGLE:
+        for ext in MIME:
+            path = os.path.join(a.folder, kind + ext)
+            if os.path.exists(path):
+                edits.images().deleteall(packageName=pkg, editId=edit_id,
+                                         language=a.language, imageType=kind).execute()
+                upload_image(edits, pkg, edit_id, a.language, kind, path)
+                break
+    for kind in MULTI:
+        folder = os.path.join(a.folder, kind)
+        if os.path.isdir(folder) and images_in(folder):
+            edits.images().deleteall(packageName=pkg, editId=edit_id,
+                                     language=a.language, imageType=kind).execute()
+            for path in images_in(folder)[:8]:
+                upload_image(edits, pkg, edit_id, a.language, kind, path)
+
+
+def do_release(edits, pkg, edit_id, a):
+    notes = []
+    if a.notes:
+        with open(a.notes, encoding='utf-8') as fh:
+            notes = [{'language': k, 'text': v[:500]} for k, v in json.load(fh).items()]
+    media = MediaFileUpload(a.bundle, mimetype='application/octet-stream', resumable=True)
+    bundle = edits.bundles().upload(packageName=pkg, editId=edit_id, media_body=media).execute()
+    code = bundle['versionCode']
+    print('Bundle uploaded, version code', code)
+    release = {'versionCodes': [str(code)], 'status': 'draft'}
+    if a.name:
+        release['name'] = a.name
+    if notes:
+        release['releaseNotes'] = notes
+    edits.tracks().update(packageName=pkg, editId=edit_id, track=a.track,
+                          body={'track': a.track, 'releases': [release]}).execute()
+    print(f'Draft release prepared on the {a.track} track. Send it for review in Play Console.')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--key', required=True, help='path to the service account JSON key file')
+    ap.add_argument('--package', required=True, help='applicationId, e.g. com.example.app')
+    ap.add_argument('--dry-run', action='store_true', help='validate, then discard the edit')
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    p = sub.add_parser('details'); p.add_argument('--email'); p.add_argument('--website')
+    p = sub.add_parser('listings'); p.add_argument('file')
+    p = sub.add_parser('images'); p.add_argument('language'); p.add_argument('folder')
+    p = sub.add_parser('release'); p.add_argument('bundle'); p.add_argument('--notes')
+    p.add_argument('--name'); p.add_argument('--track', default='production')
+    a = ap.parse_args()
+
+    creds = service_account.Credentials.from_service_account_file(a.key, scopes=SCOPE)
+    edits = build('androidpublisher', 'v3', credentials=creds, cache_discovery=False).edits()
+    edit_id = edits.insert(packageName=a.package, body={}).execute()['id']
+    try:
+        {'details': do_details, 'listings': do_listings,
+         'images': do_images, 'release': do_release}[a.cmd](edits, a.package, edit_id, a)
+        edits.validate(packageName=a.package, editId=edit_id).execute()
+        if a.dry_run:
+            edits.delete(packageName=a.package, editId=edit_id).execute()
+            print('Dry run: the edit is valid and was discarded. Nothing was changed.')
+        else:
+            edits.commit(packageName=a.package, editId=edit_id).execute()
+            print('Saved to Google Play.')
+    except Exception:
+        try:
+            edits.delete(packageName=a.package, editId=edit_id).execute()
+        except Exception:
+            pass
+        raise
 
 
 if __name__ == '__main__':

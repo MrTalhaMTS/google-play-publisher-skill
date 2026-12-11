@@ -1,16 +1,16 @@
 {
-  "name": "google-play-publisher",
-  "description": "Skills for publishing Android apps to Google Play with Claude.",
+  "name": "play-store-publisher-by-mrtalhamts",
+  "description": "Unofficial skills by MrTalhaMTS for publishing Android apps to Google Play with Claude.",
   "owner": {
-    "name": "Muhammad Talha",
+    "name": "MrTalhaMTS",
     "url": "https://github.com/MrTalhaMTS"
   },
   "plugins": [
     {
-      "name": "google-play-publisher",
+      "name": "play-store-publisher-by-mrtalhamts",
       "source": "./",
-      "description": "Publish Android apps to Google Play end to end with Claude: build, listing, screenshots, Play Console.",
-      "version": "1.0.1",
+      "description": "Unofficial. Publish Android apps to Google Play with Claude: build, listing, screenshots, and upload through Google's official Play Developer API.",
+      "version": "2.0.0",
       "category": "development"
     }
   ]

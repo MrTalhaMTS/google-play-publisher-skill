@@ -1,9 +1,10 @@
 {
-  "name": "google-play-publisher",
-  "version": "1.0.1",
-  "description": "Publish Android apps to Google Play end to end: signed .aab, store listing in many languages, screenshots and feature graphic, and Play Console filled in through Claude in Chrome.",
+  "name": "play-store-publisher-by-mrtalhamts",
+  "displayName": "Play Store Publisher by MrTalhaMTS (Unofficial)",
+  "version": "2.0.0",
+  "description": "Unofficial plugin by MrTalhaMTS, not affiliated with Google. Publish Android apps to Google Play: signed .aab, store listing in many languages, screenshots and feature graphic, then upload the listing, images and a draft release through Google's official Play Developer API with your own service account. You enter the legal declarations and press Send for review yourself.",
   "author": {
-    "name": "Muhammad Talha",
+    "name": "MrTalhaMTS",
     "url": "https://github.com/MrTalhaMTS"
   },
   "homepage": "https://github.com/MrTalhaMTS/google-play-publisher-skill",
@@ -11,15 +12,13 @@
   "license": "MIT",
   "keywords": [
     "android",
-    "google-play",
-    "play-console",
+    "play-store",
     "expo",
     "react-native",
     "flutter",
-    "app-store",
-    "release"
+    "release",
+    "store-listing"
   ],
-  "displayName": "Google Play Publisher",
   "icon": ".claude-plugin/icon.png",
   "privacyPolicyUrl": "https://github.com/MrTalhaMTS/google-play-publisher-skill/blob/main/PRIVACY.md"
 }

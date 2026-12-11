@@ -1,64 +1,78 @@
-# Google Play Publisher, a skill for Claude
+# Play Store Publisher by MrTalhaMTS (Unofficial)
 
-Publish an Android app to Google Play with Claude, from source code to "sent for review".
+A Claude skill for publishing an Android app to Google Play, from source code to a draft release
+that is ready for you to send for review. Made by MrTalhaMTS. Not affiliated with, endorsed by
+or sponsored by Google. Google Play is a trademark of Google LLC.
 
 It covers what usually takes a day of clicking:
 
 - **Build** a signed release bundle (.aab) for Expo/EAS, React Native, native Android or Flutter.
 - **Check** the bundle's permissions so your Advertising ID and Data safety answers match it.
-- **Write** the store listing (title, short and full description) in as many languages as you like, checked against Play's limits.
-- **Make** phone and tablet screenshots from an emulator and turn them into captioned store images, plus a 1024×500 feature graphic.
-- **Fill in Play Console** in your own Chrome with Claude in Chrome: create the app, store settings, listing and translations, asset uploads, countries, and the production release.
+- **Write** the store listing (title, short and full description) in as many languages as you
+  like, checked against Play's limits.
+- **Make** phone and tablet screenshots from an emulator and turn them into captioned store
+  images, plus a 1024x500 feature graphic.
+- **Upload** the listing text, images, contact details and the bundle as a draft production
+  release through Google's official **Play Developer API**, using a service account you create.
+- **Prepare** the App content answers (ads, data safety, content rating and the rest) for you to
+  enter in Play Console.
 
-You stay in control of the parts that are legally yours: Claude prepares the declaration answers and asks before submitting them, you drag in the .aab (browser uploads are limited to 10 MB), and you press **Send for review**.
+You stay in control of the parts that are legally yours: you create the app entry, enter the
+declarations, choose countries, and press **Send for review** in Play Console. The skill never
+operates Play Console or any signed-in browser session.
 
 ## Install
 
-**Claude Code**
+In Claude Code:
+
 ```
 /plugin marketplace add MrTalhaMTS/google-play-publisher-skill
-/plugin install google-play-publisher@google-play-publisher
+/plugin install play-store-publisher-by-mrtalhamts@play-store-publisher-by-mrtalhamts
 ```
-
-**Claude apps (claude.ai / desktop)**: download `google-play-publisher.skill` from the [latest release](https://github.com/MrTalhaMTS/google-play-publisher-skill/releases) and upload it under Settings → Capabilities → Skills.
 
 ## Use
 
 Ask Claude something like:
+
 - "Publish my Expo app in this folder to Google Play."
 - "Build the aab and make the Play Store listing in English, Arabic and Urdu."
-- "Fill Play Console for my app, it's already built."
-
-For the Play Console part, install the [Claude in Chrome](https://claude.ai/chrome) extension in the Chrome profile that is signed in to your developer account.
+- "Upload my listing and screenshots to Google Play, the app is already built."
 
 ## Requirements
 
 - A Google Play developer account (the $25 sign-up and identity verification are yours to do).
+- A Google Cloud service account with the Google Play Android Developer API enabled, invited to
+  your app in Play Console under Users and permissions. The skill walks you through it.
 - For builds: the toolchain your app already uses (Node + EAS CLI, Gradle/JDK 17, or Flutter).
-- For screenshots: Android SDK with an emulator image, Python 3 with Pillow (`pip install pillow`).
+- For screenshots: Android SDK with an emulator image, Python 3 with Pillow.
+- For uploads: Python 3 with `google-api-python-client` and `google-auth`.
 
-## Data and services
+## What it runs, sends and fetches
 
-The skill runs entirely on your computer and in your own browser. It stores nothing and has no server of its own.
+The plugin is Markdown instructions plus helper scripts printed as code blocks, which Claude
+writes to a scratch folder and runs on your computer. It has no server of its own, no hooks and
+no MCP server, and the author receives no data.
 
-- **Google Play Console** (play.google.com/console): through Claude in Chrome it enters your app's listing text, images, screenshots, contact email, website and privacy policy URL, using your own signed-in account.
-- **Expo EAS** (expo.dev), only if your app uses it: builds are run with your own Expo login.
-- **Your Android SDK / Gradle / Flutter**: local builds and emulator screenshots, nothing sent anywhere.
-
-It reads the developer contact details you provide (support email, website, privacy URL) only to fill those Play Console fields.
+- **Google Play Developer API** (`androidpublisher.googleapis.com`): `play_publish.py` sends
+  your app's listing text, images, contact email, website, release notes and the .aab, signed
+  in with your own service account key. This is the only place the scripts send anything.
+- **Your service account key**: you give Claude the file's path. The script hands that path to
+  Google's auth library. The key is never printed, copied, committed or sent anywhere else.
+- **Expo EAS** (expo.dev), only if your app uses it: builds run with your own Expo login.
+- **Your Android SDK / Gradle / Flutter**: local builds and emulator screenshots.
+- The four other scripts (bundle check, listing limits, screenshots, feature graphic) run
+  locally and make no network requests.
 
 ## What's inside
 
 ```
-skills/google-play-publisher/
-  SKILL.md                  workflow Claude follows
-  references/build.md       build paths, keys, version codes
-  references/store-assets.md  limits, emulator screenshot recipe
-  references/play-console.md  URL map, uploads, browser troubleshooting
-  references/declarations.md  App content forms, question by question
-  references/scripts.md     helper scripts as code blocks (Claude writes them
-                            to a scratch folder and runs them): bundle check,
-                            listing limits, captioned screenshots, feature graphic
+skills/play-store-publisher/
+  SKILL.md                        workflow Claude follows
+  references/build.md             build paths, keys, version codes
+  references/store-assets.md      limits, emulator screenshot recipe
+  references/play-developer-api.md  service account setup, API coverage, errors
+  references/declarations.md      App content forms, question by question
+  references/scripts.md           helper scripts as code blocks
 ```
 
 ## Privacy
